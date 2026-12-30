@@ -1,0 +1,50 @@
+name: update-dashboard
+
+on:
+  # UTC 时间：00:20 = 北京时间 08:20（开盘前），07:45 = 北京时间 15:45（收盘后）
+  schedule:
+    - cron: '20 0 * * *'
+    - cron: '45 7 * * *'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-dashboard
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pip install requests
+
+      - name: Update data and build single-file dashboard
+        # 单只标的抓取失败时脚本会自动回退到上次缓存数据；整体失败则保留仓库内旧 HTML
+        run: python -u update.py || echo "update script exited non-zero, keeping last published files"
+
+      - name: Commit and push updated files
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          FILES="docs/index.html docs/.nojekyll dashboard.html data.json"
+          for f in cache_fin_*.json; do [ -f "$f" ] && FILES="$FILES $f"; done
+          git add $FILES
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "chore: daily auto update dashboard"
+            git push origin HEAD:${{ github.ref_name }}
+          fi

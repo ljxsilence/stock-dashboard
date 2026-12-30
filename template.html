@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>重点关注股票数据看板</title>
+__ECHARTS_INLINE__
+<style>
+:root{
+  --bg:#f6f7f9; --card:#fff; --ink:#1c2430; --sub:#6b7686; --line:#e6e9ee;
+  --up:#c0392b; --down:#1e8f5e; --blue:#2b6cb0; --amber:#b7791f;
+  --chip-bg:#eef2f7;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  font-size:14px;line-height:1.65}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 16px 80px}
+a{color:var(--blue)}
+h1{font-size:22px;margin:0}
+h2{font-size:17px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+h2 .no{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;
+  border-radius:6px;background:var(--ink);color:#fff;font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;
+  padding:20px 22px;margin:18px 0}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.kpi{background:var(--chip-bg);border-radius:10px;padding:12px 14px}
+.kpi .k{color:var(--sub);font-size:12px}
+.kpi .v{font-size:19px;font-weight:600;margin-top:2px}
+.kpi .n{font-size:12px;color:var(--sub)}
+.up{color:var(--up)} .dn{color:var(--down)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:7px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--sub);font-weight:500;font-size:12px}
+td:first-child,th:first-child{text-align:left}
+tr:last-child td{border-bottom:none}
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600}
+.score-hero{display:flex;flex-wrap:wrap;gap:24px;align-items:center}
+.score-num{font-size:64px;font-weight:700;line-height:1;letter-spacing:-2px}
+.score-bar-wrap{flex:1;min-width:260px}
+.meter{height:10px;background:var(--chip-bg);border-radius:999px;overflow:hidden;margin:8px 0}
+.meter i{display:block;height:100%}
+.zone-tag{display:inline-block;padding:4px 14px;border-radius:8px;font-weight:700;font-size:15px}
+.layer-row{display:flex;align-items:center;gap:10px;margin:7px 0}
+.layer-row .nm{width:130px;color:var(--sub);font-size:13px}
+.layer-row .sc{width:56px;font-weight:600;text-align:right}
+.layer-row .meter{flex:1;margin:0}
+.layer-row .hint{font-size:12px;color:var(--sub);flex:1;min-width:150px}
+.chart{width:100%;height:340px}
+.chart-sm{width:100%;height:220px}
+.tabs{display:flex;gap:8px;margin:16px 0 0;flex-wrap:wrap}
+.tab{padding:8px 18px;border-radius:10px;background:var(--card);border:1px solid var(--line);
+  cursor:pointer;font-size:15px;font-weight:600}
+.tab.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.muted{color:var(--sub)} .small{font-size:12px}
+.note{background:#fdf6e3;border:1px solid #f0e0b0;border-radius:10px;padding:12px 14px;
+  font-size:13px;margin-top:10px}
+.warn{background:#fdeeee;border:1px solid #f2c6c6;border-radius:10px;padding:10px 14px;font-size:13px;margin:10px 0}
+.stock-pane{display:none}.stock-pane.on{display:block}
+ul.tight{margin:8px 0;padding-left:20px}
+ul.tight li{margin:4px 0}
+.hl{background:#fff8e6;padding:1px 4px;border-radius:4px}
+footer{margin-top:30px;color:var(--sub);font-size:12px;text-align:center}
+
+/* 吸顶导航 + 区间筛选 */
+.topbar{position:sticky;top:0;z-index:60;background:rgba(246,247,249,.94);backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);padding:8px 0;margin-top:10px}
+.topbar-in{max-width:1080px;margin:0 auto;padding:0 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.topbar .tabs{margin:0;flex-wrap:nowrap}
+.topbar .tab{padding:5px 13px;font-size:13px;border-radius:8px;white-space:nowrap}
+.anchor-nav{display:flex;gap:12px;font-size:12.5px;overflow-x:auto;white-space:nowrap;max-width:100%;
+  -webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 0}
+.anchor-nav::-webkit-scrollbar{display:none}
+.anchor-nav a{color:var(--sub);text-decoration:none}
+.anchor-nav a:hover{color:var(--blue)}
+.range-ctl{margin-left:auto;display:flex;gap:4px;align-items:center;font-size:12px;color:var(--sub)}
+.range-ctl button{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:999px;
+  padding:2px 10px;font-size:12px;cursor:pointer;white-space:nowrap}
+.range-ctl button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.card{scroll-margin-top:118px}
+
+/* 临界提示框 */
+.crit{margin-top:14px;padding:13px 16px;background:#f3f7fc;border-left:3px solid var(--blue);
+  border-radius:0 10px 10px 0;font-size:13px}
+.crit .ct{font-weight:700;color:var(--ink);margin-bottom:6px}
+.crit .cl{padding:2.5px 0;line-height:1.6}
+.crit b{color:var(--ink)}
+
+/* 表格横向滚动容器 */
+.tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;width:100%}
+.tbl-wrap table{margin-top:0}
+
+@media print{.card{break-inside:avoid}.topbar{display:none}}
+
+/* 手机端适配（≤700px） */
+@media (max-width:700px){
+  body{font-size:13.5px}
+  .wrap{padding:12px 10px 60px}
+  h1{font-size:19px}
+  h2{font-size:15.5px;flex-wrap:wrap}
+  .topbar-in{padding:0 10px;gap:6px}
+  .topbar .tab{padding:5px 10px;font-size:12.5px}
+  .anchor-nav{order:3;width:100%;flex-basis:100%;gap:14px}
+  .range-ctl{margin-left:auto;font-size:11px}
+  .range-ctl button{padding:2px 8px;font-size:11px}
+  .card{padding:14px 12px;margin:12px 0;scroll-margin-top:125px}
+  .g2{grid-template-columns:minmax(0,1fr);gap:10px}
+  .g3{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .g4{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .kpi{padding:9px 10px;min-width:0}
+  .kpi .v{font-size:16px}
+  .score-hero{gap:14px;align-items:flex-start}
+  .score-num{font-size:48px}
+  .score-bar-wrap{min-width:0;width:100%;flex-basis:100%}
+  .layer-row{flex-wrap:wrap;gap:6px}
+  .layer-row .nm{width:70px;font-size:12.5px}
+  .layer-row .sc{width:44px;font-size:13px}
+  .layer-row .hint{flex-basis:100%;min-width:0;font-size:11.5px;padding-left:2px}
+  .chart{height:250px !important}
+  .chart-sm{height:185px !important}
+  .crit{padding:11px 12px;font-size:12.5px}
+  .hd-price{font-size:24px !important}
+  .tbl-wrap table{min-width:540px;font-size:12.5px}
+  th,td{padding:6px 8px}
+  footer{font-size:11px;padding:0 6px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px">
+    <h1>重点关注股票数据看板</h1>
+    <span class="muted small">更新 <span id="updated"></span> · 东财/腾讯公开行情 · 仅供研究，不构成投资建议</span>
+  </div>
+</div>
+
+<div class="topbar"><div class="topbar-in">
+  <div class="tabs" id="tabs"></div>
+  <nav class="anchor-nav" id="anchorNav"></nav>
+  <div class="range-ctl" id="rangeCtl"><span>区间</span>
+    <button data-r="90">90天</button>
+    <button data-r="180">180天</button>
+    <button data-r="365">近1年</button>
+    <button data-r="all" class="on">全部</button>
+  </div>
+</div></div>
+
+<div class="wrap" style="padding-top:4px">
+  <div id="panes"></div>
+
+  <footer>
+    生成方式：<code>python update.py</code> 自动抓取最新行情与财报并重算信号分；打开页面后行情每 30 秒自动刷新。<br>
+    核心业务指标（猪价 / R32）手工补录；全部打分与假设规则公开，分数是纪律工具不是预测，不构成任何投资建议。
+  </footer>
+</div>
+
+<script id="tpl-pane" type="text/template">
+<div class="stock-pane">
+  <!-- 头部行情 -->
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:baseline">
+      <div>
+        <span style="font-size:20px;font-weight:700">{NAME} <span class="muted" style="font-weight:400">{CODE}</span></span>
+        <div class="muted small" style="margin-top:2px">{ONELINER}</div>
+      </div>
+      <div style="text-align:right">
+        <div class="hd-price" style="font-size:28px;font-weight:700" id="hd-price-{I}">{PRICE}</div>
+        <div id="hd-chg-{I}">{CHGPCT} · 今开 {OPEN} · 最高 {HIGH} / 最低 {LOW}</div>
+      </div>
+    </div>
+    <div class="grid g4" style="margin-top:14px">
+      <div class="kpi"><div class="k">总市值</div><div class="v" id="hd-mcap-{I}">{MCAP}</div></div>
+      <div class="kpi"><div class="k">PB</div><div class="v" id="hd-pb-{I}">{PB}</div></div>
+      <div class="kpi"><div class="k">PE(动)</div><div class="v">{PEDYN}</div></div>
+      <div class="kpi"><div class="k">ROE</div><div class="v">{ROE}</div></div>
+    </div>
+    <div class="small muted" id="live-note-{I}" style="display:none;margin-top:8px"></div>
+  </div>
+
+  <!-- 转债速览+预警（仅配置了转债的股票显示） -->
+  <div class="card" id="cbx0-{I}" style="display:none"></div>
+
+  <!-- s1 买入信号 -->
+  <div class="card" id="s1-{I}">
+    <h2><span class="no">1</span>买入信号分</h2>
+    <div class="score-hero">
+      <div style="text-align:center;min-width:150px">
+        <div class="score-num" style="color:{SCORECOLOR}">{SCORE}</div>
+        <div class="muted small">/ 100 分</div>
+        <div class="zone-tag" style="background:{ZONEBG};color:{ZONETC}">{ZONE}</div>
+      </div>
+      <div class="score-bar-wrap">
+        <div class="meter"><i style="width:{SCOREPCT}%;background:{SCORECOLOR}"></i></div>
+        <div class="layer-row"><span class="nm">估值层</span><span class="sc">{LVAL}</span>
+          <div class="meter"><i style="width:{LVALPCT}%;background:var(--blue)"></i></div>
+          <span class="hint">{VALHINT}</span></div>
+        <div class="layer-row"><span class="nm">恐慌层</span><span class="sc">{LPANIC}</span>
+          <div class="meter"><i style="width:{LPANICPCT}%;background:var(--amber)"></i></div>
+          <span class="hint">{PANICHINT}</span></div>
+        <div class="layer-row"><span class="nm">基本面层</span><span class="sc">{LFUND}</span>
+          <div class="meter"><i style="width:{LFUNDPCT}%;background:#7c5cbf"></i></div>
+          <span class="hint">{FUNDHINT}</span></div>
+        <div class="small muted" style="margin-top:6px">{VALNOTE}</div>
+      </div>
+    </div>
+    <div id="crit-{I}"></div>
+    <div id="ch-score-{I}" class="chart" style="height:300px;margin-top:8px"></div>
+    <div class="small muted">信号分历史（每日收盘重算，口径见第 6 节使用手册）。分数越高代表越接近周期底部/低估区。</div>
+
+    <h2 style="margin-top:22px">回测 · 历史上信号分≥阈值时的定投成本</h2>
+    <table id="bt-{I}"></table>
+    <div class="note" id="bt-note-{I}"></div>
+  </div>
+
+  <!-- s2 核心基本面 -->
+  <div class="card" id="s2-{I}">
+    <h2><span class="no">2</span>核心业务指标 · {FWLABEL}</h2>
+    <div id="fund-warn-{I}"></div>
+    <div class="grid g2" id="fund-kpis-{I}"></div>
+    <div id="ch-fund-{I}" class="chart"></div>
+    <div class="small muted" id="fund-src-{I}"></div>
+  </div>  <!-- s3 季度财报 -->
+  <div class="card" id="s3-{I}">
+    <h2><span class="no">3</span>季度财报（近 12 个单季）</h2>
+    <table id="fin-{I}"></table>
+    <div class="small muted">单季 = 累计值差分；同比按单季对单季。数据来自东财 F10，按披露日口径。</div>
+  </div>
+
+  <!-- s4 估值 -->
+  <div class="card" id="s4-{I}">
+    <h2><span class="no">4</span>估值 · PB / PE-TTM 与历史分位</h2>
+    <div class="grid g4" id="val-kpis-{I}"></div>
+    <div id="ch-val-{I}" class="chart"></div>
+    <div class="small muted">左轴 PB，右轴 PE-TTM（亏损期 PE 为空；PE&gt;150 的微利年份不显示，避免坐标轴失真）。分位 = 当前值在过去约 10 年交易日中的排名百分比，越低越便宜。财报指标按<b>披露日</b>生效，无未来数据。</div>
+    <h2 style="margin-top:20px;font-size:15.5px">估值价格标尺 · 分位档位对应什么股价</h2>
+    <div class="tbl-wrap"><table id="ruler-{I}"></table></div>
+    <div class="small muted" id="ruler-note-{I}" style="margin-top:4px"></div>
+  </div>
+
+  <!-- s5 技术面 -->
+  <div class="card" id="s5-{I}">
+    <h2><span class="no">5</span>技术面 · 价格 / 均线 / RSI</h2>
+    <div class="grid g4" id="tech-kpis-{I}"></div>
+    <div id="ch-price-{I}" class="chart" style="height:360px"></div>
+    <div id="ch-rsi-{I}" class="chart-sm"></div>
+  </div>
+
+  <!-- s6 手册 -->
+  <div class="card" id="s6-{I}">
+    <h2><span class="no">6</span>使用手册</h2>
+    <div id="manual-{I}"></div>
+  </div>
+
+  <!-- s7 转债详情 / s8 敏感性与估值 -->
+  <div class="card" id="cbx7-{I}" style="display:none"></div>
+  <div class="card" id="cbx8-{I}" style="display:none"></div>
+</div>
+</script>
+
+<script>
+const D = __DATA_JSON__;
+document.getElementById('updated').textContent = D.generated;
+
+const $ = id => document.getElementById(id);
+const fmt = (v, d=2) => (v===null||v===undefined||v==='') ? '—' : (typeof v==='number' ? v.toFixed(d) : v);
+const yi = v => v==null ? '—' : (v>=1e8 ? (v/1e8).toFixed(0)+' 亿' : (v/1e6).toFixed(0)+' 百万');
+const num = v => (v===null||v===undefined) ? null : v;
+function color(chg){ return chg>=0 ? 'var(--up)' : 'var(--dn)'; }
+function cls(chg){ return chg>=0 ? 'up' : 'dn'; }
+
+/* ---------- 分区配色 ---------- */
+function zoneStyle(score){
+  if(score===null||score===undefined) return ['#999','#999','#f2f2f2','#999'];
+  if(score>=80) return ['#0f766e','#0f766e','#d7f0e9','#0f766e'];          // 历史机遇
+  if(score>=60) return ['#15803d','#15803d','#dcf5e4','#15803d'];           // 极度低估
+  if(score>=45) return ['#4d7c0f','#4d7c0f','#eaf3d6','#4d7c0f'];           // 低估
+  if(score>=30) return ['#b7791f','#b7791f','#fdf1d8','#8a5a10'];           // 偏低估
+  return ['#6b7686','#6b7686','#eef0f3','#6b7686'];                          // 观望
+}
+
+/* ---------- 转债/敏感性 工具（先声明后使用） ---------- */
+const CB_NUM = v => (v==null||isNaN(v)) ? '—' : (Math.abs(v)>=100 ? v.toFixed(1) : v.toFixed(2));
+const CB_PCT = v => (v==null||isNaN(v)) ? '—' : (v>=0?'+'+v.toFixed(2):v.toFixed(2))+'%';
+const CB_YI = v => (v==null||isNaN(v)) ? '—' : v.toFixed(0)+' 亿';
+function signedPct(d){ return (d>=0?'+':'') + d.toFixed(1) + '%'; }
+
+function cbDerived(s, live){
+  const cb = s.cb;
+  const sp = (live && live.stock_price) || cb.stock_price;
+  const bp = (live && live.bond_price) || cb.bond_price;
+  const conv = cb.conv_price;
+  const swap = sp*100/conv;
+  const prem = bp/swap*100 - 100;
+  const L = Object.assign({}, cb.levels);
+  L.breakeven = Math.round(bp*conv/100*100)/100;   // 回本线随转债价实时动
+  const dist = {};
+  Object.keys(L).forEach(k=>{ if(L[k]!=null) dist[k] = (L[k]/sp - 1)*100; });
+  const mat_gain = (cb.maturity_price/bp - 1)*100;
+  const mat_annual = cb.years_left ? mat_gain/cb.years_left : null;
+  return {sp, bp, swap, prem, L, dist, mat_gain, mat_annual};
+}
+
+/* ---------- Tab + 吸顶导航 + 区间筛选 ---------- */
+const tabs = $('tabs'), panes = $('panes'), anchorNav = $('anchorNav');
+let ACTIVE_TAB = 0;
+let RANGE_DAYS = 'all';
+
+function resizePane(i){
+  const pane = document.querySelectorAll('.stock-pane')[i];
+  if (!pane) return;
+  pane.querySelectorAll('[_echarts_instance_]').forEach(el => {
+    const inst = echarts.getInstanceByDom(el);
+    if (inst) inst.resize();
+  });
+}
+
+function renderAnchorNav(i){
+  const s = D.stocks[i];
+  const links = [];
+  if (s.cb) links.push(['cbx0-'+i, '转债速览']);
+  links.push(['s1-'+i, '信号分'], ['s2-'+i, '基本面'], ['s3-'+i, '财报'],
+             ['s4-'+i, '估值标尺'], ['s5-'+i, '技术面']);
+  if (s.cb) links.push(['cbx7-'+i, '转债详情'], ['cbx8-'+i, '盈利敏感性']);
+  links.push(['s6-'+i, '使用手册']);
+  anchorNav.innerHTML = links.map(([id, lab]) => `<a href="#${id}" data-target="${id}">${lab}</a>`).join('');
+  anchorNav.querySelectorAll('a').forEach(a => {
+    a.onclick = e => {
+      e.preventDefault();
+      const el = $(a.dataset.target);
+      if (el) el.scrollIntoView({behavior:'smooth', block:'start'});
+    };
+  });
+}
+
+function activateTab(i){
+  ACTIVE_TAB = i;
+  [...tabs.children].forEach((x,j)=>x.classList.toggle('on', j===i));
+  [...panes.children].forEach((x,j)=>x.classList.toggle('on', j===i));
+  renderAnchorNav(i);
+  setTimeout(()=>{ resizePane(i); applyRange(i, RANGE_DAYS); }, 0);
+}
+
+function applyRange(i, r){
+  RANGE_DAYS = r;
+  document.querySelectorAll('#rangeCtl button').forEach(b => b.classList.toggle('on', String(r) === String(b.dataset.r)));
+  const pane = document.querySelectorAll('.stock-pane')[i];
+  if (!pane) return;
+  pane.querySelectorAll('[_echarts_instance_]').forEach(el => {
+    const inst = echarts.getInstanceByDom(el);
+    if (!inst) return;
+    const opt = inst.getOption();
+    const xa = opt.xAxis && opt.xAxis[0];
+    const dates = (xa && xa.data) ? xa.data : [];
+    if (!dates.length) return;
+    const pad = d => { const s = String(d); return s.length === 7 ? s + '-01' : s; };
+    let i0 = 0;
+    const iEnd = dates.length - 1;
+    if (r !== 'all'){
+      const lastD = pad(dates[iEnd]).slice(0, 10);
+      const t = new Date(lastD + 'T00:00:00Z').getTime() - Number(r) * 86400000;
+      const cut = new Date(t).toISOString().slice(0, 10);
+      i0 = dates.findIndex(d => pad(d).slice(0, 10) >= cut);
+      if (i0 < 0) i0 = 0;
+    }
+    inst.setOption({xAxis: {min: i0, max: iEnd}});
+    if (opt.dataZoom && opt.dataZoom.length){
+      inst.dispatchAction({type:'dataZoom', startValue: i0, endValue: iEnd});
+    }
+  });
+}
+document.querySelectorAll('#rangeCtl button').forEach(b => {
+  b.onclick = () => applyRange(ACTIVE_TAB, b.dataset.r === 'all' ? 'all' : Number(b.dataset.r));
+});
+
+function wrapAllTables(){
+  document.querySelectorAll('table').forEach(t => {
+    if (t.parentElement && t.parentElement.classList.contains('tbl-wrap')) return;
+    const w = document.createElement('div');
+    w.className = 'tbl-wrap';
+    t.parentNode.insertBefore(w, t);
+    w.appendChild(t);
+  });
+}
+
+D.stocks.forEach((s,i)=>{
+  const t = document.createElement('div');
+  t.className = 'tab' + (i===0?' on':'');
+  t.textContent = s.name + ' ' + s.code;
+  t.onclick = () => activateTab(i);
+  tabs.appendChild(t);
+  panes.innerHTML += $('tpl-pane').innerHTML.replaceAll('{I}', i);
+});
+if (panes.children.length) panes.children[0].classList.add('on');
+renderAnchorNav(0);
+
+/* ---------- 每只股票渲染 ---------- */
+D.stocks.forEach((s,i)=>{
+  const q = s.quote || {};
+  const sig = s.signal || {};
+  const lay = sig.layers || {};
+  const det = sig.detail || {};
+  const cfg = s.cfg || {};
+  const P = n => $(n.replace('{I}', i).replace('{I}', i)); // safety
+  const id = n => $(n + '-' + i);
+  const set = (el, txt) => { if(el) el.textContent = txt; };
+
+  /* 头部行情 */
+  document.querySelectorAll('.stock-pane')[i].innerHTML =
+    document.querySelectorAll('.stock-pane')[i].innerHTML
+      .replaceAll('{NAME}', s.name).replaceAll('{CODE}', s.code)
+      .replaceAll('{ONELINER}', s.one_liner||'')
+      .replaceAll('{PRICE}', fmt(q.price))
+      .replace('{CHGPCT}', q.chg_pct==null?'—':`<span class="${cls(q.chg_pct)}">${q.chg_pct>=0?'+':''}${fmt(q.chg_pct)}%</span>`)
+      .replaceAll('{OPEN}', fmt(q.open)).replaceAll('{HIGH}', fmt(q.high)).replaceAll('{LOW}', fmt(q.low))
+      .replaceAll('{MCAP}', yi(q.mcap_total))
+      .replaceAll('{PB}', fmt(q.pb)).replaceAll('{PEDYN}', fmt(q.pe_dyn))
+      .replaceAll('{ROE}', q.roe==null?'—':fmt(q.roe)+'%');
+
+  /* s1 信号分 */
+  const sc = sig.score;
+  const [scColor,, zoneBg, zoneTc] = zoneStyle(sc);
+  const pane = document.querySelectorAll('.stock-pane')[i];
+  const lval = lay.val==null?0:lay.val, lpan = lay.panic==null?0:lay.panic, lfund = lay.fund==null?0:lay.fund;
+  const vMax = (cfg.valuation&&cfg.valuation.max)||60, pMax = (cfg.panic&&cfg.panic.max)||20;
+  pane.innerHTML = pane.innerHTML
+    .replaceAll('{SCORECOLOR}', scColor)
+    .replace('{SCORE}', sc==null?'—':sc.toFixed(0))
+    .replace('{SCOREPCT}', sc==null?0:Math.max(0,Math.min(100,sc)))
+    .replaceAll('{ZONEBG}', zoneBg).replaceAll('{ZONETC}', zoneTc)
+    .replace('{ZONE}', sig.zone||'—')
+    .replaceAll('{LVAL}', lay.val==null?'—':lay.val.toFixed(1)).replace('{LVALPCT}', Math.max(0,Math.min(100,lval/vMax*100)))
+    .replaceAll('{LPANIC}', lay.panic==null?'—':lay.panic.toFixed(1)).replace('{LPANICPCT}', Math.max(0,Math.min(100,lpan/pMax*100)))
+    .replaceAll('{LFUND}', lay.fund==null?'—':String(lay.fund)).replace('{LFUNDPCT}', Math.max(0,Math.min(100,lfund/20*100)))
+    .replace('{VALHINT}', `综合分位 ${det.q_mix==null?'—':det.q_mix.toFixed(0)+'%'}（PB分位 ${det.q_pb==null?'—':det.q_pb.toFixed(0)+'%'}${det.q_pe!=null?` / PE分位 ${det.q_pe.toFixed(0)}%`:''}）`)
+    .replace('{PANICHINT}', `RSI14 = ${det.rsi==null?'—':det.rsi}`)
+    .replace('{FUNDHINT}', det.manual_last ? `${det.manual_last.date}：${det.manual_last.value}` : '核心指标未录入')
+    .replace('{VALNOTE}', (cfg.valuation&&cfg.valuation.note) ? cfg.valuation.note : '')
+    .replace('{FWLABEL}', (cfg.fundamental&&cfg.fundamental.label) ? cfg.fundamental.label : '');
+
+  /* 信号分历史图（从首个有效分开始，避免左侧大片空白） */
+  const hist = sig.history || {};
+  const rawScores = hist.scores||[];
+  const fv = rawScores.findIndex(x=>x!==null&&x!==undefined);
+  const histDates = fv>0 ? (hist.dates||[]).slice(fv) : (hist.dates||[]);
+  const histScores = fv>0 ? rawScores.slice(fv) : rawScores;
+  const zTh = (cfg.zones||[]).map(z=>({y:z[0], label:z[1]}));
+  const chScore = echarts.init(id('ch-score'));
+  chScore.setOption({
+    grid:{left:44,right:12,top:26,bottom:26},
+    tooltip:{trigger:'axis'},
+    xAxis:{type:'category',data:histDates,axisLabel:{fontSize:11}},
+    yAxis:{min:-20,max:100,name:'信号分'},
+    series:[{type:'line',data:histScores,showSymbol:false,connectNulls:true,lineStyle:{width:1.5,color:'#2b6cb0'},
+      areaStyle:{opacity:0.08},
+      markLine:{silent:true,symbol:'none',label:{show:true,position:'insideEndTop',fontSize:10},
+        data: zTh.map(z=>({yAxis:z.y,lineStyle:{color:'#b8c2cc',type:'dashed'},label:{formatter:z.label.split(' · ')[0]}}))}}]
+  });
+
+  /* 回测表 */
+  const bt = sig.backtest||[], bl = sig.baseline||{};
+  let rows = '<tr><th>信号分阈值</th><th>触发天数</th><th>触发段数</th><th>平均买入成本</th><th>成本 vs 现价</th></tr>';
+  bt.forEach(r=>{
+    rows += `<tr><td>≥ ${r.th}</td><td>${r.days}</td><td>${r.segs}</td>
+      <td>${r.avg_cost==null?'—':r.avg_cost.toFixed(2)}</td>
+      <td>${r.vs_now==null?'—':`<span class="${cls(r.vs_now)}">${r.vs_now>=0?'+':''}${r.vs_now}%</span>`}</td></tr>`;
+  });
+  rows += `<tr><td><b>对照：每天都买</b></td><td>${bl.days}</td><td>1</td>
+    <td>${bl.avg_cost==null?'—':bl.avg_cost.toFixed(2)}</td>
+    <td>${bl.vs_now==null?'—':`<span class="${cls(bl.vs_now)}">${bl.vs_now>=0?'+':''}${bl.vs_now}%</span>`}</td></tr>`;
+  id('bt').innerHTML = rows;
+  set(id('bt-note'), '“平均买入成本 vs 现价”为正，说明按该阈值分批买入的历史平均成本高于现价（早期买入更贵）；为负则历史成本更便宜。仅用前复权收盘价示意，未含分红再投。');
+
+  /* s2 核心业务指标 */
+  const fcfg = cfg.fundamental||{};
+  const ms = s.manual_series||{series:[]};
+  const series = ms.series||[];
+  if(sig.fund_missing){
+    id('fund-warn').innerHTML = `<div class="warn">核心业务指标尚未录入数据。请在 <b>manual_data.json</b> 的对应序列里补上（日期从旧到新），然后重跑 <code>python update.py</code>。在此之前基本面层按“缺失默认分 ${fcfg.missing!=null?fcfg.missing:0}”计。</div>`;
+  }
+  const last = series.length?series[series.length-1]:null;
+  id('fund-kpis').innerHTML = `
+    <div class="kpi"><div class="k">最新值</div><div class="v">${last?last.value:'—'}</div><div class="n">${last?last.date:''}</div></div>
+    <div class="kpi"><div class="k">本期基本面层得分</div><div class="v">${lay.fund==null?'—':lay.fund} / 20</div></div>`;
+  const fundDates = series.map(x=>x.date), fundVals = series.map(x=>x.value);
+  const mkFund = [];
+  if(fcfg.type==='ratio_to_cost' && fcfg.cost_line){
+    mkFund.push({yAxis:fcfg.cost_line, name:'完全成本线', lineStyle:{type:'dashed',color:'#c0392b'},
+      label:{formatter:'完全成本 '+fcfg.cost_line, fontSize:10}});
+  }
+  const chFund = echarts.init(id('ch-fund'));
+  chFund.setOption({
+    grid:{left:56,right:14,top:26,bottom:26},
+    tooltip:{trigger:'axis'},
+    xAxis:{type:'category',data:fundDates},
+    yAxis:{scale:true},
+    series:[{type:'line',data:fundVals,name:(fcfg.label||'').split('·').pop().trim(),symbol:'circle',symbolSize:5,
+      lineStyle:{width:2,color:'#0f766e'},itemStyle:{color:'#0f766e'},
+      markLine:{silent:true,symbol:'none',data:mkFund.length?[{...mkFund[0]}]:[]}}]
+  });
+  set(id('fund-src'), (ms._label||'') + (fcfg.cost_line_note?(' | '+fcfg.cost_line_note):''));
+
+  /* s3 财报表 */
+  const fins = s.fin||[];
+  let fr = '<tr><th>季度</th><th>披露日</th><th>营收(亿)</th><th>营收同比</th><th>净利(亿)</th><th>净利同比</th><th>毛利率</th><th>ROE</th></tr>';
+  [...fins].reverse().forEach(f=>{
+    fr += `<tr><td>${f.quarter}</td><td class="muted">${f.notice||''}</td>
+      <td>${f.rev==null?'—':(f.rev/1e8).toFixed(1)}</td>
+      <td>${f.rev_yoy==null?'—':`<span class="${cls(f.rev_yoy)}">${f.rev_yoy>=0?'+':''}${f.rev_yoy}%</span>`}</td>
+      <td>${f.np==null?'—':(f.np/1e8).toFixed(1)}</td>
+      <td>${f.np_yoy==null?'—':`<span class="${cls(f.np_yoy)}">${f.np_yoy>=0?'+':''}${f.np_yoy}%</span>`}</td>
+      <td>${f.gross==null?'—':f.gross+'%'}</td><td>${f.roe==null?'—':f.roe+'%'}</td></tr>`;
+  });
+  id('fin').innerHTML = fr;
+
+  /* s4 估值 */
+  const v = s.val||{};
+  const lastPb = [...v.pb||[]].filter(x=>x!=null).pop();
+  const lastPe = [...v.pe||[]].filter(x=>x!=null).pop();
+  id('val-kpis').innerHTML = `
+    <div class="kpi"><div class="k">当前 PB</div><div class="v">${lastPb==null?'—':lastPb}</div>
+      <div class="n">分位 ${det.q_pb==null?'—':det.q_pb.toFixed(1)+'%'}</div></div>
+    <div class="kpi"><div class="k">当前 PE-TTM</div><div class="v">${lastPe==null?'—':lastPe}</div>
+      <div class="n">分位 ${det.q_pe==null?'—':det.q_pe.toFixed(1)+'%'}</div></div>
+    <div class="kpi"><div class="k">估值口径</div><div class="v" style="font-size:14px">${(cfg.valuation&&cfg.valuation.mode)==='pb'?'PB 分位':'PE×'+((cfg.valuation&&cfg.valuation.w_pe)||0)+' + PB×'+((cfg.valuation&&cfg.valuation.w_pb)||0)}</div>
+      <div class="n">窗口约10年</div></div>`;
+  const chVal = echarts.init(id('ch-val'));
+  // PE 显示裁剪：极端值(>150)不画，防止 y 轴被早期微利年份拉爆
+  const PE_CAP = 150;
+  const peShow = (v.pe||[]).map(x => (x!=null && x>0 && x<=PE_CAP) ? x : null);
+  chVal.setOption({
+    grid:{left:48,right:52,top:34,bottom:26},
+    tooltip:{trigger:'axis'},
+    legend:{top:2,data:['PB','PE-TTM']},
+    xAxis:{type:'category',data:v.dates||[]},
+    yAxis:[{scale:true,name:'PB'},{scale:true,name:'PE',nameTextStyle:{align:'left'}}],
+    series:[
+      {name:'PB',type:'line',data:v.pb||[],showSymbol:false,lineStyle:{width:1.4,color:'#2b6cb0'},itemStyle:{color:'#2b6cb0'}},
+      {name:'PE-TTM',type:'line',yAxisIndex:1,data:peShow,showSymbol:false,connectNulls:false,
+       lineStyle:{width:1.2,color:'#b7791f'},itemStyle:{color:'#b7791f'}}]
+  });
+
+  /* s5 技术面 */
+  const pr = s.price||{}, t = s.tech||{};
+  const lastClose = [...(pr.close||[])].pop();
+  const maNow = pr.ma120? [...pr.ma120].filter(x=>x!=null).pop():null;
+  const maNow200 = pr.ma200? [...pr.ma200].filter(x=>x!=null).pop():null;
+  id('tech-kpis').innerHTML = `
+    <div class="kpi"><div class="k">距历史高点</div><div class="v">${t.low_ath_pct==null?'—':t.low_ath_pct+'%'}</div>
+      <div class="n">${t.ath_date} 高点 ${t.ath==null?'—':t.ath}</div></div>
+    <div class="kpi"><div class="k">距52周低点</div><div class="v">${t.low52_pct==null?'—':(t.low52_pct>=0?'+':'')+t.low52_pct+'%'}</div>
+      <div class="n">${t.low52_date} 低点 ${t.low52==null?'—':t.low52}</div></div>
+    <div class="kpi"><div class="k">现价/MA120</div><div class="v">${(lastClose&&maNow)?(100*(lastClose/maNow-1)).toFixed(1)+'%':'—'}</div>
+      <div class="n">MA120 = ${maNow==null?'—':maNow}</div></div>
+    <div class="kpi"><div class="k">现价/MA200</div><div class="v">${(lastClose&&maNow200)?(100*(lastClose/maNow200-1)).toFixed(1)+'%':'—'}</div>
+      <div class="n">MA200 = ${maNow200==null?'—':maNow200}</div></div>`;
+  const chPrice = echarts.init(id('ch-price'));
+  const mkArr = [{yAxis:t.low52,name:'52周低',label:{formatter:'52周低 '+t.low52,fontSize:10,position:'insideEndBottom'},lineStyle:{color:'#1e8f5e',type:'dashed'}}];
+  if (s.cb && s.cb.levels){
+    const L = s.cb.levels, cn = {call:'强赎触发',breakeven:'回本线',bond_parity:'债底平价',down:'下修触发',put:'回售触发'};
+    const cc = {call:'#c0392b',breakeven:'#b7791f',bond_parity:'#6b7686',down:'#7c5cbf',put:'#1e8f5e'};
+    const pos = {call:'insideEndTop',breakeven:'insideStartTop',bond_parity:'insideStartBottom',down:'insideEndBottom',put:'insideEndTop'};
+    ['call','breakeven','bond_parity','down','put'].forEach(k=>{
+      if (L[k]!=null) mkArr.push({yAxis:L[k],label:{formatter:cn[k]+' '+L[k],fontSize:10,position:pos[k]},lineStyle:{color:cc[k],type:'dashed'}});
+    });
+  }
+  chPrice.setOption({
+    grid:{left:48,right:14,top:34,bottom:24},
+    tooltip:{trigger:'axis'},
+    legend:{top:2,data:['收盘价','MA120','MA200']},
+    dataZoom:[{type:'inside'},{type:'slider',height:16,bottom:2}],
+    xAxis:{type:'category',data:pr.dates||[]},
+    yAxis:{scale:true},
+    series:[
+      {name:'收盘价',type:'line',data:pr.close||[],showSymbol:false,lineStyle:{width:1.6,color:'#1c2430'},
+       markLine:{silent:true,symbol:'none',data:mkArr}},
+      {name:'MA120',type:'line',data:pr.ma120||[],showSymbol:false,lineStyle:{width:1,color:'#b7791f'}},
+      {name:'MA200',type:'line',data:pr.ma200||[],showSymbol:false,lineStyle:{width:1,color:'#7c5cbf'}}]
+  });
+  const chRsi = echarts.init(id('ch-rsi'));
+  chRsi.setOption({
+    grid:{left:48,right:14,top:26,bottom:22},
+    tooltip:{trigger:'axis'},
+    xAxis:{type:'category',data:pr.dates||[]},
+    yAxis:{min:0,max:100},
+    series:[{type:'line',data:pr.rsi||[],showSymbol:false,lineStyle:{width:1.2,color:'#6b7686'},
+      markLine:{silent:true,symbol:'none',data:[
+        {yAxis:70,label:{formatter:'超买 70',fontSize:10},lineStyle:{color:'#c0392b',type:'dashed'}},
+        {yAxis:30,label:{formatter:'超卖 30',fontSize:10},lineStyle:{color:'#1e8f5e',type:'dashed'}}]}}]
+  });
+
+  /* s6 手册 */
+  id('manual').innerHTML = `
+    <b>信号分构成（满分 100）</b>
+    <ul class="tight">
+      <li><b>估值层（${fcfg.max||''}${(cfg.valuation&&cfg.valuation.max)||60} 分）</b> — ${(cfg.valuation&&cfg.valuation.note)||''}</li>
+      <li><b>恐慌层（${(cfg.panic&&cfg.panic.max)||20} 分）</b> — RSI14 越低分越高：RSI≥${(cfg.panic&&cfg.panic.rsi_zero)||45} 得 0 分，≤${(cfg.panic&&cfg.panic.rsi_full)||30} 得满分，线性内插。</li>
+      <li><b>基本面层（20 分）</b> — ${fcfg.note||''}</li>
+    </ul>
+    <b>分区对照</b>
+    <table><tr><th>总分</th><th>区域</th><th>含义</th></tr>
+    ${(cfg.zones||[]).map(z=>`<tr><td>${z[0]===999?'≥ 80':'< '+z[0]}</td><td>${z[1].split(' · ')[0]}</td><td>${z[1].split(' · ')[1]||''}</td></tr>`).join('')}
+    </table>
+    <div class="note"><b>常见问题</b><br>
+    · 分数为什么是负的？ 基本面层可为负分（如猪价过热），总分为负属正常，表示处于周期顶部过热区。<br>
+    · 为什么 PE 长期为空？ 亏损期 PE-TTM 无意义，自动留空，估值层该时段切换为 PB 口径（权重见 config）。<br>
+    · 数据怎么更新？ 双击「更新看板.bat」或运行 <code>python update.py</code>；核心业务指标手工补进 manual_data.json。<br>
+    · 分位窗口：过去约 10 年（${(cfg.valuation&&cfg.valuation.window_days)||2400} 个交易日）。</div>`;
+
+  /* ============ 临界提示 + 转债层 + 敏感性 ============ */
+  buildCrit(i, s);
+  buildRuler(i, s);
+  if (s.cb) buildCB(i, s);
+});
+wrapAllTables();
+
+/* ---------- ① 临界提示：距下一档还差多少分 + 单因素反推 ---------- */
+function buildCrit(i, s){
+  const sig = s.signal || {}, lay = sig.layers || {}, det = sig.detail || {};
+  const cfg = s.cfg || {}, cv = cfg.valuation || {}, cp = cfg.panic || {}, cf = cfg.fundamental || {};
+  const sc = sig.score;
+  if (sc == null) return;
+  const zones = cfg.zones || [];
+  const zi = zones.findIndex(z => sc < z[0]);
+  const vMax = cv.max || 60, pMax = cp.max || 20, fMax = 20;
+  const lval = lay.val || 0, lpan = lay.panic || 0, lfund = lay.fund || 0;
+
+  // 历史位置
+  const hs = (sig.history && sig.history.scores || []).filter(x => x != null);
+  const pctGe = hs.length ? (100 * hs.filter(x => x >= sc).length / hs.length).toFixed(1) : null;
+
+  // 压分主力（按占满分比例最低的一层）
+  const ratioArr = [['估值层', lval, vMax], ['恐慌层', lpan, pMax], ['基本面层', lfund, fMax]].sort((a,b)=>a[2]? (a[1]/a[2])-(b[1]/b[2]) : 0);
+  const weakest = ratioArr[0];
+
+  const lines = [];
+  if (pctGe != null) {
+    lines.push(`在已有信号的 ${hs.length} 个交易日里，仅 <b>${pctGe}%</b> 的交易日信号分 ≥ 今日（${sc} 分）——分数越高代表越接近历史低估区`);
+  }
+
+  if (zi >= 0 && zi < zones.length - 1) {
+    const nextTh = zones[zi][0], nextName = zones[zi+1][1];
+    const gap = nextTh - sc;
+    if (gap <= 0.05) {
+      lines.push(`已达当前档位，下一档「<b>${nextName}</b>」临界线为 <b>${nextTh} 分</b>`);
+    } else {
+      lines.push(`距下一档「<b>${nextName}</b>」（≥${nextTh} 分）还差 <b>${gap.toFixed(1)} 分</b> —— 若只靠单一因素触发，参考条件如下：`);
+
+      // 1) 估值层单独提分 → 反推目标分位 → 用近 window_days 的 PB 分布反推 PB → 折算股价
+      const needVal = lval + gap;
+      if (needVal > vMax + 0.01) {
+        lines.push(`· <b>只靠估值（股价跌）</b>：不可行 —— 估值层即便拿满 ${vMax} 分，总分也还差 ${(gap - (vMax - lval)).toFixed(1)} 分`);
+      } else {
+        const qT = cv.zero_q - (needVal / vMax) * (cv.zero_q - cv.full_q);
+        const pbAll = ((s.val && s.val.pb) || []).slice(-(cv.window_days || 2400)).filter(x => x != null && x > 0).sort((a,b)=>a-b);
+        const pbNow = det.pb || (s.quote && s.quote.pb);
+        const closeLast = (s.price && s.price.close && s.price.close[s.price.close.length-1]) || (s.quote && s.quote.price);
+        if (pbAll.length && pbNow && closeLast) {
+          const rankIdx = Math.min(pbAll.length - 1, Math.max(0, Math.ceil(qT / 100 * pbAll.length) - 1));
+          const pbT = pbAll[rankIdx];
+          const pxT = closeLast * (pbT / pbNow);
+          const diffPct = (pxT / closeLast - 1) * 100;
+          const modeNote = (cv.mode === 'mixed') ? '（按 PB 分位近似折算，实际打分含 PE 分位）' : '';
+          lines.push(`· <b>只靠估值（股价下跌）</b>：正股跌至约 <b>${pxT.toFixed(2)} 元</b>（较昨收 ${diffPct.toFixed(1)}%，PB 约 ${pbT.toFixed(2)}、分位回到 ${qT.toFixed(1)}% 时估值层得 ${needVal.toFixed(1)}/${vMax}）${modeNote}`);
+        }
+      }
+
+      // 2) 恐慌层单独提分 → RSI 目标
+      const needP = lpan + gap;
+      if (needP > pMax + 0.01) {
+        lines.push(`· <b>只靠情绪恐慌（RSI 回落）</b>：不可行 —— 恐慌层满分 ${pMax} 也不够（还差 ${(gap - (pMax - lpan)).toFixed(1)} 分）`);
+      } else {
+        const rsiT = cp.rsi_zero - (needP / pMax) * (cp.rsi_zero - cp.rsi_full);
+        lines.push(`· <b>只靠情绪恐慌</b>：RSI14 需降至约 <b>${rsiT.toFixed(1)}</b>（当前 ${det.rsi}；RSI≥${cp.rsi_zero} 为 0 分、≤${cp.rsi_full} 为满分，需要持续回调才能压下来，单日小跌不够）`);
+      }
+
+      // 3) 基本面层单独提分 → 阶梯/动量阈值
+      const needF = lfund + gap;
+      const bands = cf.bands || [];
+      if (cf.type === 'ratio_to_cost') {
+        const okB = bands.filter(b => b[1] >= needF - 1e-6 && b[0] < 900);
+        if (!okB.length || needF > fMax) {
+          lines.push(`· <b>只靠基本面（猪价）</b>：不可行 —— 猪价跌破盈亏线已满分 20 分，仍补不上缺口`);
+        } else {
+          const hi = Math.max.apply(null, okB.map(b => b[0]));
+          const bandObj = bands.find(b => b[0] === hi);
+          const hogT = cf.cost_line * hi;
+          const curHog = det.manual_last ? det.manual_last.value : null;
+          const extra = curHog ? `，较当前猪价 ${curHog} 还需${hogT < curHog ? '下跌' : '上涨'} ${(100*Math.abs(hogT/curHog-1)).toFixed(1)}%` : '';
+          lines.push(`· <b>只靠基本面（猪价/成本比值）</b>：猪价降至约 <b>${hogT.toFixed(2)} 元/kg</b> 以下（猪价÷成本 ≤${hi}，基本面层可得 ${bandObj ? bandObj[1] : ''} 分${extra}）`);
+        }
+      } else {
+        const okB = bands.filter(b => b[1] >= needF - 1e-6 && b[0] > -900);
+        if (!okB.length || needF > fMax) {
+          lines.push(`· <b>只靠基本面（R32 动量）</b>：不可行 —— 基本面层满分 20 也不够（还差 ${(gap - (fMax - lfund)).toFixed(1)} 分）`);
+        } else {
+          const lo = Math.min.apply(null, okB.map(b => b[0]));
+          const curMom = det.manual_extra != null ? (det.manual_extra * 100).toFixed(1) + '%' : '—';
+          lines.push(`· <b>只靠基本面（R32 涨价）</b>：R32 近 90 天涨幅需达到 <b>${(lo*100).toFixed(0)}% 以上</b>（当前 ${curMom}）`);
+        }
+      }
+    }
+  } else {
+    const floor = zones.length >= 2 ? zones[zones.length-2][0] : null;
+    lines.push(`当前已处<b>最高分区</b>（${sig.zone || ''}）${floor!=null?`；分区底线为 <b>${floor} 分</b>，跌破即回落到下一档`:''} —— 高分是分批纪律信号，不代表不会继续下跌`);
+  }
+  lines.push(`当前压分主力：<b>${weakest[0]}</b>（${weakest[1]}/${weakest[2]} 分）`);
+
+  $('crit-' + i).innerHTML = `<div class="crit"><div class="ct">临界提示 · 下一档怎么触发（按收盘信号分 ${sc} 计算，每日更新）</div>` +
+    lines.map(t => `<div class="cl">${t}</div>`).join('') + `</div>`;
+}
+
+/* ---------- ② 估值价格标尺：PB 分位 → 正股价 →（牧原）转债平价/参考价 ---------- */
+window.__rulerRows = {};
+function buildRuler(i, s){
+  window.__rulerRows = window.__rulerRows || {};
+  const cv = (s.cfg && s.cfg.valuation) || {};
+  const zeroQ = cv.zero_q != null ? cv.zero_q : 50, fullQ = cv.full_q != null ? cv.full_q : 5, vMax = cv.max || 60;
+  const pbAll = ((s.val && s.val.pb) || []).slice(-(cv.window_days || 2400)).filter(x => x != null && x > 0).sort((a,b)=>a-b);
+  if (!pbAll.length) return;
+  const rawQs = [zeroQ, 35, 20, 10, fullQ].filter(q => q <= zeroQ && q >= fullQ);
+  const qs = Array.from(new Set(rawQs)).sort((a,b)=>b-a);
+  window.__rulerRows[i] = qs.map(q100 => {
+    const q = q100 / 100;
+    const idx = Math.min(pbAll.length - 1, Math.max(0, Math.ceil(q * pbAll.length) - 1));
+    const pbQ = pbAll[idx];
+    const sVal = q100 >= zeroQ ? 0 : (q100 <= fullQ ? vMax : vMax * (zeroQ - q100) / (zeroQ - fullQ));
+    return {q: q100, pbQ, sVal};
+  });
+  renderRuler(i);
+}
+
+function renderRuler(i){
+  const s = D.stocks[i], rows = window.__rulerRows[i];
+  if (!rows || !rows.length || !$('ruler-'+i)) return;
+  const live = (window.__LIVE && window.__LIVE[i]) || {};
+  const spNow = live.stock_price || (s.quote && s.quote.price) || (s.signal.detail && s.signal.detail.close) || 0;
+  const pbNow = (s.signal.detail && s.signal.detail.pb) || (s.quote && s.quote.pb);
+  if (!spNow || !pbNow) return;
+  const cb = s.cb, conv = cb && cb.conv_price, d0 = cb && cbDerived(s);
+  let nearestIdx = 0, bestDiff = 1e9;
+  rows.forEach((r, k) => {
+    r.px = spNow * (r.pbQ / pbNow);
+    const diff = Math.abs(r.px / spNow - 1);
+    if (diff < bestDiff) { bestDiff = diff; nearestIdx = k; }
+  });
+  const tag = {50:'计分起点（≥此分位估值层 0 分）', 5:'估值层满分线（≤5% 分位拿满）'};
+  let html = `<tr><th>PB 分位档</th><th>估值层参考分</th><th>对应 PB</th><th>对应正股价</th><th>较现价</th>` +
+    (cb ? `<th>转债转股价值</th><th>转债参考价*</th>` : '') + `</tr>`;
+  rows.forEach((r, k) => {
+    const diff = (r.px / spNow - 1) * 100;
+    const hl = k === nearestIdx ? ' style="background:#eef6ff;font-weight:600"' : '';
+    const qLab = r.q >= 49.95 && r.q <= 50.05 ? '50%（计分起点）' : (r.q <= 5.05 ? '5%（满分线）' : r.q + '%');
+    html += `<tr${hl}><td>${qLab}${k===nearestIdx?' <span class="hl">←最接近现价</span>':''}</td>` +
+      `<td>${r.sVal.toFixed(1)} / ${(s.cfg.valuation&&s.cfg.valuation.max)||60}</td>` +
+      `<td>${r.pbQ.toFixed(2)}</td><td><b>${r.px.toFixed(2)}</b></td>` +
+      `<td><span class="${cls(diff)}">${diff>=0?'+':''}${diff.toFixed(1)}%</span></td>`;
+    if (cb) {
+      const swap = r.px * 100 / conv;
+      if (r.px > cb.levels.call) {
+        html += `<td>${swap.toFixed(2)} 元</td><td>≈ ${swap.toFixed(1)} 元 <span class="muted small">(强赎区按平价)</span></td>`;
+      } else {
+        const bRef = swap * (1 + d0.prem / 100);
+        html += `<td>${swap.toFixed(2)} 元</td><td>≈ ${bRef.toFixed(1)} 元</td>`;
+      }
+    }
+    html += `</tr>`;
+  });
+  $('ruler-'+i).innerHTML = html;
+  const modeNote = (s.cfg.valuation && s.cfg.valuation.mode === 'mixed')
+    ? '本股估值层为 PE 分位 60% + PB 分位 40% 混合口径，表中「估值层参考分」仅按 PB 单口径列示供对照，正股价按对应 PB 分位精确折算。'
+    : '';
+  $('ruler-note-'+i).innerHTML =
+    `口径：取近 ${(s.cfg.valuation && s.cfg.valuation.window_days) || 2400} 个交易日的 PB 分布（财报按披露日生效），正股价 = 现价 ×（档位 PB ÷ 当前 PB ${pbNow.toFixed(2)}），随正股价格实时变动。${modeNote}` +
+    (cb ? `<br>* 转债参考价：正股低于强赎触发价 ${cb.levels.call} 时 = 转股价值 ×（1 + 当前溢价率 ${d0.prem.toFixed(2)}%），仅作联动参照（正股上涨时溢价率常压缩）；正股高于 ${cb.levels.call} 时进入强赎博弈区，转债溢价趋零、按转股平价估算。债底 ${cb.maturity_price} 元等详见第 0 / 7 节。` : '');
+}
+
+/* ---------- 转债/敏感性 渲染（工具函数已在文件前部声明） ---------- */
+function buildCB(i, s){
+  const cb = s.cb, d0 = cbDerived(s);
+  $('cbx0-'+i).style.display='';
+  $('cbx7-'+i).style.display='';
+  $('cbx8-'+i).style.display='';
+  /* ---- 速览卡 + 预警 ---- */
+  $('cbx0-'+i).innerHTML = `
+    <h2><span class="no">0</span>转债速览 · ${cb.name} ${cb.code}
+      <span class="muted small">${cb.rating} · 到期 ${cb.expire_date} · 剩余 ${cb.days_left} 天（${cb.years_left} 年）</span></h2>
+    <div class="grid g4">
+      <div class="kpi"><div class="k">转债价</div><div class="v" id="cbp-${i}">${CB_NUM(d0.bp)}</div><div class="n" id="cbn-${i}">强赎线130 · 债底107</div></div>
+      <div class="kpi"><div class="k">转股价值</div><div class="v" id="cbv-${i}">${CB_NUM(d0.swap)}</div><div class="n">每张转 ${ (100/cb.conv_price).toFixed(3) } 股 · 转股价 ${cb.conv_price}</div></div>
+      <div class="kpi"><div class="k">转股溢价率</div><div class="v" id="cbr-${i}">${CB_PCT(d0.prem)}</div><div class="n">纯债价值 ${CB_NUM(cb.pure_bond)} · 到期赎回 ${cb.maturity_price}</div></div>
+      <div class="kpi"><div class="k">到期税前收益</div><div class="v" id="cbg-${i}">${CB_PCT(d0.mat_gain)}</div><div class="n" id="cbga-${i}">年化 ${CB_PCT(d0.mat_annual)} · 剩余 ${cb.years_left} 年</div></div>
+    </div>
+    <div class="small muted" style="margin-top:10px">关键价位（正股现价 ${CB_NUM(d0.sp)}）：
+      <span id="cbd-${i}"></span></div>
+    <div id="alerts-${i}" style="margin-top:12px"></div>`;
+  renderKeyDist(i, d0);
+  renderAlerts(i, s, d0);
+  /* ---- 详情卡 ---- */
+  const L = cb.levels;
+  const lvlRows = [
+    [L.bond_parity, '107', '转股价值追平到期赎回价 —— 转债防守位（正股站上此线前，转债跟涨弱）'],
+    [L.breakeven, CB_NUM(130*(L.breakeven/cb.conv_price)), '转股价值追平当前转债价 —— 回本线（正股站上此线，转债开始真正跟涨）'],
+    [L.call, '130', '强赎触发价 —— 公司可公告强赎（15/30交易日条件），博弈升温'],
+    [L.down, '80', '下修触发价 —— 连续触发后董事会可能提议下修转股价（利好转债）'],
+    [L.put, '70', '回售触发价 —— 最后两个计息年度可回售（100元+利息）'],
+  ];
+  $('cbx7-'+i).innerHTML = `
+    <h2><span class="no">7</span>转债详情 · ${cb.name} ${cb.code}</h2>
+    <div class="grid g4">
+      <div class="kpi"><div class="k">当前转股价</div><div class="v">${cb.conv_price}</div><div class="n">下修后全部价位自动重算</div></div>
+      <div class="kpi"><div class="k">强赎触发价</div><div class="v">${L.call}</div><div class="n">转股价×130%（15/30日条件）</div></div>
+      <div class="kpi"><div class="k">下修触发价</div><div class="v">${L.down}</div><div class="n">转股价×80%</div></div>
+      <div class="kpi"><div class="k">回售触发价</div><div class="v">${L.put}</div><div class="n">转股价×70%（末期两年）</div></div>
+    </div>
+    <table style="margin-top:12px"><tr><th>正股价位</th><th>转债理论平价</th><th>含义</th></tr>
+      ${lvlRows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td style="text-align:left">${r[2]}</td></tr>`).join('')}
+    </table>
+    <div class="small muted" style="margin-top:8px">剩余规模 ${CB_YI(cb.remain_yi)} · 未转股比例 ${cb.unswap_pct!=null?CB_NUM(cb.unswap_pct)+'%':'—'} · 评级 ${cb.rating}</div>
+    <div id="ch-cb-${i}" class="chart" style="margin-top:6px"></div>
+    <div id="ch-cbprem-${i}" class="chart-sm"></div>
+    <div class="small muted">${cb.trigger_note||''}</div>`;
+  const hist = cb.history||[];
+  echarts.init($('ch-cb-'+i)).setOption({
+    grid:{left:48,right:14,top:34,bottom:24},
+    tooltip:{trigger:'axis'}, legend:{top:2,data:['转债收盘','转股价值','纯债价值']},
+    dataZoom:[{type:'inside'}],
+    xAxis:{type:'category',data:hist.map(x=>x.date)},
+    yAxis:{scale:true,min:(v)=>Math.max(60,Math.floor(v.min-2))},
+    series:[
+      {name:'转债收盘',type:'line',data:hist.map(x=>x.close),showSymbol:false,lineStyle:{width:1.6,color:'#1c2430'}},
+      {name:'转股价值',type:'line',data:hist.map(x=>x.swap_value),showSymbol:false,lineStyle:{width:1.2,color:'#2b6cb0'}},
+      {name:'纯债价值',type:'line',data:hist.map(x=>x.pure_bond),showSymbol:false,lineStyle:{width:1,color:'#1e8f5e'},
+       markLine:{silent:true,symbol:'none',data:[{yAxis:cb.maturity_price,label:{formatter:'到期赎回'+cb.maturity_price,fontSize:10},lineStyle:{color:'#c0392b',type:'dashed'}}]}}]
+  });
+  echarts.init($('ch-cbprem-'+i)).setOption({
+    grid:{left:48,right:14,top:26,bottom:22},
+    tooltip:{trigger:'axis'}, xAxis:{type:'category',data:hist.map(x=>x.date)},
+    yAxis:{scale:true,name:'溢价率%'},
+    series:[{type:'line',data:hist.map(x=>x.premium),showSymbol:false,lineStyle:{width:1.2,color:'#7c5cbf'},
+      markLine:{silent:true,symbol:'none',data:[{yAxis:0,label:{formatter:'平价线',fontSize:10},lineStyle:{color:'#b8c2cc',type:'dashed'}}]}}]
+  });
+  buildSens(i, s);
+}
+
+function renderKeyDist(i, d0){
+  const L = d0.L, dst = d0.dist;
+  const names = {bond_parity:'债底平价', breakeven:'回本线', call:'强赎', down:'下修', put:'回售'};
+  const seq = ['bond_parity','breakeven','call','down','put'];
+  $('cbd-'+i).innerHTML = seq.map(k=>L[k]!=null ?
+    `<span class="hl">${names[k]} ${L[k]}（${signedPct(dst[k])}）</span>` : '').join(' · ');
+}
+
+function renderAlerts(i, s, d0){
+  const cb = s.cb, L = d0.L;
+  const rows = [];
+  const push = (c,t)=>rows.push(`<div class="layer-row" style="margin:4px 0"><span style="font-size:11px;font-weight:700;width:14px;text-align:center;color:#fff;border-radius:3px;background:${c}">!</span><span style="flex:1">${t}</span></div>`);
+  if (d0.bp > cb.maturity_price)
+    push('#b7791f', `转债价 <b>${CB_NUM(d0.bp)}</b> 高于到期赎回 <b>${cb.maturity_price}</b>：到期税前 ${CB_PCT(d0.mat_gain)}（年化 ${CB_PCT(d0.mat_annual)}）——“保底”非零成本，本质是用小亏换一份剩余 ${cb.years_left} 年的看涨期权`);
+  else
+    push('#15803d', `转债价 ${CB_NUM(d0.bp)} 已低于到期赎回 ${cb.maturity_price}，债底保护显现`);
+  if (d0.sp < L.bond_parity)
+    push('#6b7686', `正股 ${CB_NUM(d0.sp)} 低于债底平价线 ${L.bond_parity}（差 ${signedPct(d0.dist.bond_parity)}）：转债当前以到期兑付逻辑定价，正股小涨转债未必跟`);
+  if (d0.prem > 15)
+    push('#c0392b', `转股溢价率 ${CB_PCT(d0.prem)} 偏高，剩余期限仅 ${cb.years_left} 年，时间价值衰减风险需警惕`);
+  else if (d0.prem < 5)
+    push('#15803d', `转股溢价率 ${CB_PCT(d0.prem)} 很低，转债紧贴正股联动`);
+  if (cb.years_left != null && cb.years_left < 0.5)
+    push('#c0392b', `剩余期限不足半年，期权时间价值加速衰减，到期兑付成为主逻辑`);
+  const ml = (s.signal&&s.signal.detail&&s.signal.detail.manual_last)||null;
+  const hog = ml && ml.value, cost = (s.cfg&&s.cfg.fundamental&&s.cfg.fundamental.cost_line);
+  if (hog && cost){
+    if (hog < cost) push('#15803d', `猪价 ${hog} 元/kg 低于完全成本 ${cost} 元/kg：行业深亏磨底（周期底部特征，产能去化驱动，对周期股反而是加分项）`);
+    else if (hog > cost*1.4) push('#c0392b', `猪价 ${hog} 元/kg 超过成本线 1.4 倍：警惕周期顶部过热`);
+  }
+  const qp = s.signal&&s.signal.detail&&s.signal.detail.q_pb;
+  if (qp!=null && qp<20) push('#15803d', `PB 历史分位 ${CB_NUM(qp)}%：处于约 10 年低分位区（信号分估值层已计入）`);
+  if (cb.unswap_pct!=null && cb.unswap_pct>99)
+    push('#6b7686', `未转股比例 ${CB_NUM(cb.unswap_pct)}%（剩余规模 ${CB_YI(cb.remain_yi)}）：到期兑付依赖公司现金流与货币资金，评级 ${cb.rating}`);
+  $('alerts-'+i).innerHTML = rows.join('');
+}
+
+/* ---- 盈利敏感性 + 周期估值 ---- */
+function buildSens(i, s){
+  const a = s.sens||{}; if (!a.hog_prices) return;
+  const st = {vol: a.volume_default!=null?a.volume_default:(a.volume_wan||[8000])[0],
+              pay: a.payout_default!=null?a.payout_default:(a.payout_ratios||[0.5])[0]};
+  const mcapYi = ()=> ((window.__LIVE&&window.__LIVE[i]&&window.__LIVE[i].mcap) || (s.quote&&s.quote.mcap_total? s.quote.mcap_total/1e8 : 2400));
+  const volSel = (a.volume_wan||[8000]).map(v=>`<option value="${v}" ${v===st.vol?'selected':''}>${v} 万头</option>`).join('');
+  const paySel = (a.payout_ratios||[0.5]).map(p=>`<option value="${p}" ${p===st.pay?'selected':''}>${Math.round(p*100)}%</option>`).join('');
+  const stockPx = ()=> (window.__LIVE&&window.__LIVE[i]&&window.__LIVE[i].stock_price) || s.cb.stock_price;
+  const bondPx = ()=> (window.__LIVE&&window.__LIVE[i]&&window.__LIVE[i].bond_price) || s.cb.bond_price;
+  function render(){
+    const vol = st.vol, w = a.avg_weight_kg||120, pc = a.parent_conversion||0.75, pay = st.pay;
+    const mcap = mcapYi(), sp = stockPx(), bp = bondPx();
+    const perUnit = vol*w/1e4;                        // 每涨1元猪价的经营利润弹性(亿)
+    const headMcap = mcap/vol*1e4;                    // 头均市值 元/头
+    let tbl = `<tr><th>猪价(元/kg)</th>${(a.cost_lines||[]).map(c=>`<th>成本 ${c}</th>`).join('')}</tr>`;
+    (a.hog_prices||[]).forEach(h=>{
+      tbl += `<tr><td><b>${h.toFixed(0)}</b></td>${(a.cost_lines||[]).map(c=>{
+        const op = perUnit*(h-c);
+        const np = op*pc;
+        const dy = np*pay/mcap*100;
+        const cell = op>0 ? `<b>${op.toFixed(0)}亿</b> · 归母≈${np.toFixed(0)}亿 · 股息${dy.toFixed(1)}%`
+                          : `<span class="dn">亏损 ${op.toFixed(0)}亿</span>`;
+        return `<td style="text-align:left">${cell}</td>`;
+      }).join('')}</tr>`;
+    });
+    $('sens-t-'+i).innerHTML = tbl;
+    $('sens-kpi-'+i).innerHTML = `
+      <div class="kpi"><div class="k">头均市值</div><div class="v">${(headMcap/1e4).toFixed(2)} 万/头</div><div class="n">总市值 ${mcap.toFixed(0)} 亿 ÷ 出栏 ${vol} 万头</div></div>
+      <div class="kpi"><div class="k">每 1 元猪价弹性</div><div class="v">${perUnit.toFixed(0)} 亿</div><div class="n">经营利润口径，未扣税/少数股东</div></div>
+      <div class="kpi"><div class="k">回本正股价</div><div class="v">${(bp*s.cb.conv_price/100).toFixed(2)}</div><div class="n">转债价 ${CB_NUM(bp)} × 转股价 ÷ 100</div></div>
+      <div class="kpi"><div class="k">正股现价</div><div class="v">${CB_NUM(sp)}</div><div class="n">实时联动</div></div>`;
+  }
+  $('cbx8-'+i).innerHTML = `
+    <h2><span class="no">8</span>盈利敏感性与周期估值 <span class="muted small">所有参数为假设，请勿将顶部利润外推永续</span></h2>
+    <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:6px 0 10px" class="small">
+      <label>出栏量 <select id="sel-vol-${i}">${volSel}</select></label>
+      <label>分红率 <select id="sel-pay-${i}">${paySel}</select></label>
+      <span class="muted">归母转化率 ${(a.parent_conversion||0.75)*100}% · 均重 ${a.avg_weight_kg||120}kg · 股息率按实时市值</span>
+    </div>
+    <div class="grid g4" id="sens-kpi-${i}"></div>
+    <table id="sens-t-${i}" style="margin-top:12px"></table>
+    <div class="note">口径提醒：表中“X亿”为<b>经营利润</b>=出栏×均重×(猪价−成本)；归母按转化率粗算。周期股更稳的估值用<b>正常化利润</b>（跨周期平均）、<b>头均市值</b>、<b>PB分位</b>，不用单年顶部利润算永续股息率。${a.note||''}</div>`;
+  $('sel-vol-'+i).onchange = e=>{ st.vol=+e.target.value; render(); };
+  $('sel-pay-'+i).onchange = e=>{ st.pay=+e.target.value; render(); };
+  render();
+  window.__sensRender = window.__sensRender || {};
+  window.__sensRender[i] = render;
+}
+
+/* ---------- 盘中实时刷新（腾讯行情 JSONP，30秒；转债指标全部实时重算） ---------- */
+window.__LIVE = {};
+const LIVE_SYMS = [];
+D.stocks.forEach((s,i)=>{
+  LIVE_SYMS.push((/^6/.test(s.code)?'sh':'sz')+s.code);
+  if (s.cb && s.cb.sym) LIVE_SYMS.push(s.cb.sym);
+});
+function fmtQtTime(t){ return t && t.length>=12 ? t.slice(4,6)+'-'+t.slice(6,8)+' '+t.slice(8,10)+':'+t.slice(10,12) : ''; }
+function applyLive(){
+  D.stocks.forEach((s,i)=>{
+    const sym=(/^6/.test(s.code)?'sh':'sz')+s.code;
+    const f=(window['v_'+sym]||'').split('~');
+    if (f.length<40) return;
+    const L={stock_price:+f[3], chg_pct:+f[32], open:+f[5], high:+f[33], low:+f[34], mcap:+f[45], pb:+f[46], qt_time:f[30]};
+    if (s.cb && s.cb.sym){
+      const bf=(window['v_'+s.cb.sym]||'').split('~');
+      if (bf.length>40){ L.bond_price=+bf[3]; L.bond_chg=+bf[32]; L.bond_time=bf[30]; }
+    }
+    window.__LIVE[i]=L;
+    const hp=$('hd-price-'+i); if(hp && L.stock_price) hp.textContent=L.stock_price.toFixed(2);
+    const hc=$('hd-chg-'+i); if(hc && L.chg_pct!=null) hc.innerHTML=`<span class="${cls(L.chg_pct)}">${L.chg_pct>=0?'+':''}${L.chg_pct.toFixed(2)}%</span> · 今开 ${L.open} · 最高 ${L.high} / 最低 ${L.low}`;
+    const hm=$('hd-mcap-'+i); if(hm && L.mcap) hm.textContent=L.mcap.toFixed(0)+' 亿';
+    const hpb=$('hd-pb-'+i); if(hpb && L.pb) hpb.textContent=L.pb.toFixed(2);
+    const ln=$('live-note-'+i);
+    if (s.cb){
+      const d0=cbDerived(s);
+      $('cbp-'+i).textContent=CB_NUM(d0.bp);
+      $('cbn-'+i).textContent=`盘中 ${fmtQtTime(L.bond_time)} · 债底107 · 强赎线130`;
+      $('cbv-'+i).textContent=CB_NUM(d0.swap);
+      $('cbr-'+i).textContent=CB_PCT(d0.prem);
+      $('cbg-'+i).textContent=CB_PCT(d0.mat_gain);
+      $('cbga-'+i).textContent=`年化 ${CB_PCT(d0.mat_annual)} · 剩余 ${s.cb.years_left} 年`;
+      renderKeyDist(i, d0);
+      renderAlerts(i, s, d0);
+      if (ln){ ln.style.display=''; ln.textContent=`盘中实时刷新（30秒）· 最新行情 ${fmtQtTime(L.qt_time)} · 转债/溢价率/关键价位随实时价重算 · 信号分按收盘口径`; }
+    } else if (ln){ ln.style.display=''; ln.textContent=`盘中实时刷新（30秒）· 最新行情 ${fmtQtTime(L.qt_time)}`; }
+    if (window.__sensRender && window.__sensRender[i]) window.__sensRender[i]();
+    renderRuler(i);
+  });
+}
+function qtRefresh(){
+  const old=$('qt-live'); if(old) old.remove();
+  const sc=document.createElement('script'); sc.id='qt-live';
+  sc.src='https://qt.gtimg.cn/q='+LIVE_SYMS.join(',')+'&r='+Date.now();
+  sc.onload=applyLive;
+  document.body.appendChild(sc);
+}
+qtRefresh();
+setInterval(qtRefresh, 30000);
+
+window.addEventListener('resize', ()=>{ D.stocks.forEach((s,i)=>{ if (i===ACTIVE_TAB) resizePane(i); }); });
+</script>
+</body>
+</html>

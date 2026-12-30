@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+backup_*/
+_eprof*/
+_test.html
+_mcheck.html
+_iframe*.html
+_pv*.html
+_v_*.png
+_check.js
+_ec1.js
+_edge_err*.log
+_dom_out.html
